@@ -1,4 +1,4 @@
 package in.akrit.CarRentalSystem.Controller;
 
-public class userController {
+public class UserController {
 }

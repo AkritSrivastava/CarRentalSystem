@@ -1,4 +1,4 @@
 package in.akrit.CarRentalSystem.Repository;
 
-public class userRepository {
+public class BookingRepository {
 }
