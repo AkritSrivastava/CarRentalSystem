@@ -4,6 +4,7 @@ package in.akrit.CarRentalSystem.Service;
 import in.akrit.CarRentalSystem.Repository.CarRepository;
 import in.akrit.CarRentalSystem.dto.CarRequestDTO;
 import in.akrit.CarRentalSystem.dto.CarResponseDTO;
+import in.akrit.CarRentalSystem.dto.CarUpdateDTO;
 import in.akrit.CarRentalSystem.entity.Car;
 import org.springframework.stereotype.Service;
 
@@ -31,18 +32,27 @@ public class CarService {
         return carRepository.findAll();
     }
 
-    public Optional<Car> updateCar(Long id, Car updatedCar){
-        Optional<Car> existingCar = carRepository.findById(id);
-        if(existingCar.isPresent()){
-            Car car = existingCar.get();
-
-            car.setBrand(updatedCar.getBrand());
-            car.setModel(updatedCar.getModel());
-            car.setPerDayPrice(updatedCar.getPerDayPrice());
-
-            return Optional.of(carRepository.save(car));
+    public Optional<CarResponseDTO> updateCar(Long id, CarRequestDTO dto){
+        Optional<Car> existingCar = carRepository.findById(10L);
+        if(existingCar.isEmpty()){
+            return Optional.empty();
         }
-        return Optional.empty();
+        Car car = existingCar.get();
+        car.setBrand(dto.getBrand());
+        car.setModel(dto.getModel());
+        car.setPerDayPrice(dto.getPerDayPrice());
+
+        Car updatedCar = carRepository.save(car);
+
+        //convert entity to dto
+        CarResponseDTO response = new CarResponseDTO();
+
+        response.setId(updatedCar.getId());
+        response.setBrand(updatedCar.getBrand());
+        response.setModel(updatedCar.getModel());
+        response.setPerDayPrice(updatedCar.getPerDayPrice());
+
+        return Optional.of(response);
     }
     public boolean deleteCar(Long id){
         if(carRepository.existsById(id)){
@@ -74,5 +84,33 @@ public class CarService {
         dto.setPerDayPrice(car.getPerDayPrice());
 
         return dto;
+    }
+
+    public Optional<CarResponseDTO> patchCar(Long id, CarUpdateDTO dto){
+        Optional<Car> optionalCar = carRepository.findById(id);
+        if(optionalCar.isEmpty()){
+            return Optional.empty();
+        }
+        Car car = optionalCar.get();
+
+        if(dto.getBrand()!=null){
+            car.setBrand(dto.getBrand());
+        }
+        if(dto.getModel()!=null){
+            car.setModel(dto.getModel());
+        }
+        if(dto.getPerDayPrice()!=null){
+            car.setPerDayPrice(dto.getPerDayPrice());
+        }
+        Car updatedCar = carRepository.save(car);
+
+        CarResponseDTO response  = new CarResponseDTO();
+
+        response.setBrand(updatedCar.getBrand());
+        response.setModel(updatedCar.getModel());
+        response.setId(updatedCar.getId());
+        response.setPerDayPrice(updatedCar.getPerDayPrice());
+
+        return Optional.of(response);
     }
 }

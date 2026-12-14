@@ -4,6 +4,7 @@ package in.akrit.CarRentalSystem.Controller;
 import in.akrit.CarRentalSystem.Service.CarService;
 import in.akrit.CarRentalSystem.dto.CarRequestDTO;
 import in.akrit.CarRentalSystem.dto.CarResponseDTO;
+import in.akrit.CarRentalSystem.dto.CarUpdateDTO;
 import in.akrit.CarRentalSystem.entity.Car;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -46,11 +47,32 @@ public class CarController {
         return ResponseEntity.ok(car);
     }
 
+//    @PutMapping("/{id}")
+//    public ResponseEntity<Car> updateCar(@PathVariable Long id, @RequestBody Car car){
+//        Optional<Car> upadatedCar = CarService.updateCar(id, car);
+//        if(upadatedCar.isPresent()){
+//            return ResponseEntity.ok(upadatedCar.get());
+//        }
+//        return ResponseEntity.notFound().build();
+//    }
     @PutMapping("/{id}")
-    public ResponseEntity<Car> updateCar(@PathVariable Long id, @RequestBody Car car){
-        Optional<Car> upadatedCar = CarService.updateCar(id, car);
-        if(upadatedCar.isPresent()){
-            return ResponseEntity.ok(upadatedCar.get());
+    public ResponseEntity<CarResponseDTO> updateCar(
+            @PathVariable Long id, @Valid @RequestBody CarRequestDTO carRequestDTO
+    ){
+        Optional<CarResponseDTO> updatedCar = CarService.updateCar(id, carRequestDTO);
+        if(updatedCar.isPresent()){
+            return ResponseEntity.ok(updatedCar.get());
+        }
+        return ResponseEntity.notFound().build();
+
+    }
+    @PatchMapping("/{id}")
+    public ResponseEntity<CarResponseDTO> patchCar(@PathVariable Long id, @Valid @RequestBody CarUpdateDTO dto){
+        Optional<CarResponseDTO> updatedCar = CarService.patchCar(id, dto);
+        if(updatedCar.isPresent()){
+            return ResponseEntity.ok(updatedCar.get());
+
+
         }
         return ResponseEntity.notFound().build();
     }
