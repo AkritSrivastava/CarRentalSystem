@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -19,8 +20,9 @@ public class BookingRequestDTO {
     private Long carId;
 
     @NotNull(message = "Pickup date is required")
-    private LocalDate pickupDate;
+    private LocalDateTime pickupDateTime;
 
-    @NotNull(message = "Return date is required")
-    private LocalDate returnDate;
+    @NotNull(message = "Rental duration is required")
+    @Positive(message = "Rental days must be positive")
+    private Integer rentalDays;
 }

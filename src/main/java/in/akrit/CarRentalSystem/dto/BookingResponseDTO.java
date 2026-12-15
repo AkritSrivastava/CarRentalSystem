@@ -5,6 +5,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -18,8 +19,10 @@ public class BookingResponseDTO {
     private String carBrand;
     private String carModel;
 
-    private LocalDate pickupDate;
-    private LocalDate returnDate;
+    private LocalDateTime pickupDateTime;
+    private LocalDateTime returnDateTime;
+
+    private Integer rentalDays;
 
     private BigDecimal totalAmount;
 

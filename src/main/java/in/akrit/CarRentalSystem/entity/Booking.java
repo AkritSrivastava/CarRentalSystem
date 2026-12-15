@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -21,9 +22,9 @@ public class Booking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private LocalDate pickupDate;
+    private LocalDateTime pickupDateTime;
 
-    private LocalDate returnDate;
+    private LocalDateTime returnDateTime;
 
     private BigDecimal totalAmount;
 

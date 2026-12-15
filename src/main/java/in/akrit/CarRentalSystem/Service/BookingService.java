@@ -9,11 +9,12 @@ import in.akrit.CarRentalSystem.entity.Booking;
 import in.akrit.CarRentalSystem.entity.Car;
 import in.akrit.CarRentalSystem.entity.Customer;
 import in.akrit.CarRentalSystem.exception.BookingNotFoundException;
+import in.akrit.CarRentalSystem.exception.CarNotFoundException;
 import in.akrit.CarRentalSystem.exception.CustomerNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,19 +34,26 @@ public class BookingService {
     }
     public BookingResponseDTO createBooking(BookingRequestDTO dto) {
 
-        // Step 1: Validate booking dates
-        if (dto.getPickupDate().isBefore(LocalDate.now())) {
+
+        // Step 1: Validate pickup date and time
+        LocalDateTime pickupDateTime = dto.getPickupDateTime();
+
+        if (pickupDateTime.isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException(
-                    "Pickup date cannot be in the past"
+                    "Pickup date and time cannot be in the past"
             );
         }
 
-        // Check 2: Return date must be after pickup date
-        if (!dto.getReturnDate().isAfter(dto.getPickupDate())) {
+        // Step 2: Validate rental duration
+        if (dto.getRentalDays() == null || dto.getRentalDays() <= 0) {
             throw new IllegalArgumentException(
-                    "Return date must be after pickup date"
+                    "Rental days must be positive"
             );
         }
+
+        // Step 3: Calculate return date and time
+        LocalDateTime returnDateTime =
+                pickupDateTime.plusDays(dto.getRentalDays());
 
         // Step 2: Find customer
         Customer customer = customerRepository.findById(dto.getCustomerId())
@@ -55,7 +63,7 @@ public class BookingService {
 
         // Step 3: Find car
         Car car = carRepository.findById(dto.getCarId())
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new CarNotFoundException(
                         "Car not found with ID: " + dto.getCarId()
                 ));
 
@@ -74,29 +82,31 @@ public class BookingService {
         }
 
         //check availibility
-        boolean alreadyBooked =
-                bookingRepository
-                        .existsByCarIdAndStatusAndPickupDateLessThanAndReturnDateGreaterThan(
-                                car.getId(),
-                                "BOOKED",
-                                dto.getReturnDate(),
-                                dto.getPickupDate()
-                        );
+        // Step 4: Check car availability with 2-hour buffer
 
-        if (alreadyBooked) {
+        LocalDateTime newBookingEndWithBuffer =
+                returnDateTime.plusHours(2);
+
+        LocalDateTime newBookingStartWithBuffer =
+                pickupDateTime.minusHours(2);
+
+        boolean carUnavailable =
+                bookingRepository.existsByCarIdAndStatusInAndPickupDateTimeLessThanAndReturnDateTimeGreaterThan(
+                        dto.getCarId(),
+                        List.of("BOOKED", "COMPLETED"),
+                        newBookingEndWithBuffer,
+                        newBookingStartWithBuffer
+                );
+
+        if (carUnavailable) {
             throw new IllegalArgumentException(
-                    "Car is already booked for these dates"
+                    "Car is not available for the selected dates and time"
             );
         }
-        //step 4
-        long rentalDays = ChronoUnit.DAYS.between(
-                dto.getPickupDate(),
-                dto.getReturnDate()
-        );
 
         // Step 5: Calculate total amount
         BigDecimal totalAmount = BigDecimal.valueOf(car.getPerDayPrice())
-                .multiply(BigDecimal.valueOf(rentalDays));
+                .multiply(BigDecimal.valueOf(dto.getRentalDays()));
 
 
         // Step 6: Create Booking object
@@ -104,8 +114,8 @@ public class BookingService {
 
         booking.setCustomer(customer);
         booking.setCar(car);
-        booking.setPickupDate(dto.getPickupDate());
-        booking.setReturnDate(dto.getReturnDate());
+        booking.setPickupDateTime(pickupDateTime);
+        booking.setReturnDateTime(returnDateTime);
         booking.setTotalAmount(totalAmount);
         booking.setStatus("BOOKED");
 
@@ -113,24 +123,11 @@ public class BookingService {
         Booking savedBooking = bookingRepository.save(booking);
 
         // Step 8: Convert Booking entity into Response DTO
-        BookingResponseDTO response = new BookingResponseDTO();
 
-        response.setId(savedBooking.getId());
 
-        response.setCustomerId(savedBooking.getCustomer().getId());
-        response.setCustomerName(savedBooking.getCustomer().getName());
+        return mapToResponseDTO(savedBooking);
 
-        response.setCarId(savedBooking.getCar().getId());
-        response.setCarBrand(savedBooking.getCar().getBrand());
-        response.setCarModel(savedBooking.getCar().getModel());
 
-        response.setPickupDate(savedBooking.getPickupDate());
-        response.setReturnDate(savedBooking.getReturnDate());
-
-        response.setTotalAmount(savedBooking.getTotalAmount());
-        response.setStatus(savedBooking.getStatus());
-
-        return response;
 
 
     }
@@ -144,25 +141,7 @@ public class BookingService {
         for (int i = 0; i < bookings.size(); i++) {
 
             Booking booking = bookings.get(i);
-
-            BookingResponseDTO response = new BookingResponseDTO();
-
-            response.setId(booking.getId());
-
-            response.setCustomerId(booking.getCustomer().getId());
-            response.setCustomerName(booking.getCustomer().getName());
-
-            response.setCarId(booking.getCar().getId());
-            response.setCarBrand(booking.getCar().getBrand());
-            response.setCarModel(booking.getCar().getModel());
-
-            response.setPickupDate(booking.getPickupDate());
-            response.setReturnDate(booking.getReturnDate());
-
-            response.setTotalAmount(booking.getTotalAmount());
-            response.setStatus(booking.getStatus());
-
-            responseList.add(response);
+            responseList.add(mapToResponseDTO(booking));
         }
 
         return responseList;
@@ -175,24 +154,7 @@ public class BookingService {
                         "Booking not found with ID: " + id
                 ));
 
-        BookingResponseDTO response = new BookingResponseDTO();
-
-        response.setId(booking.getId());
-
-        response.setCustomerId(booking.getCustomer().getId());
-        response.setCustomerName(booking.getCustomer().getName());
-
-        response.setCarId(booking.getCar().getId());
-        response.setCarBrand(booking.getCar().getBrand());
-        response.setCarModel(booking.getCar().getModel());
-
-        response.setPickupDate(booking.getPickupDate());
-        response.setReturnDate(booking.getReturnDate());
-
-        response.setTotalAmount(booking.getTotalAmount());
-        response.setStatus(booking.getStatus());
-
-        return response;
+        return mapToResponseDTO(booking);
     }
 
     public BookingResponseDTO cancelBooking(Long id) {
@@ -204,9 +166,9 @@ public class BookingService {
                 ));
 
         // Step 2: Check current status
-        if (booking.getStatus().equals("CANCELLED")) {
+        if (!booking.getStatus().equals("BOOKED")) {
             throw new IllegalArgumentException(
-                    "Booking is already cancelled"
+                    "Only active bookings can be cancelled"
             );
         }
 
@@ -217,22 +179,58 @@ public class BookingService {
         Booking updatedBooking = bookingRepository.save(booking);
 
         // Step 5: Map entity to DTO
+        return mapToResponseDTO(updatedBooking);
+    }
+
+
+    public BookingResponseDTO completeBooking(Long id) {
+
+        // Step 1: Find booking
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new BookingNotFoundException(
+                        "Booking not found with ID: " + id
+                ));
+
+        // Step 2: Check booking status
+        if (!booking.getStatus().equals("BOOKED")) {
+            throw new IllegalArgumentException(
+                    "Only active bookings can be completed"
+            );
+        }
+
+        // Step 3: Update booking status
+        booking.setStatus("COMPLETED");
+
+        // Step 4: Save updated booking
+        Booking updatedBooking = bookingRepository.save(booking);
+
+        // Step 5: Convert Entity into DTO
+        return mapToResponseDTO(updatedBooking);
+    }
+
+    private BookingResponseDTO mapToResponseDTO(Booking booking) {
+
         BookingResponseDTO response = new BookingResponseDTO();
 
-        response.setId(updatedBooking.getId());
+        response.setId(booking.getId());
 
-        response.setCustomerId(updatedBooking.getCustomer().getId());
-        response.setCustomerName(updatedBooking.getCustomer().getName());
+        response.setCustomerId(booking.getCustomer().getId());
+        response.setCustomerName(booking.getCustomer().getName());
 
-        response.setCarId(updatedBooking.getCar().getId());
-        response.setCarBrand(updatedBooking.getCar().getBrand());
-        response.setCarModel(updatedBooking.getCar().getModel());
+        response.setCarId(booking.getCar().getId());
+        response.setCarBrand(booking.getCar().getBrand());
+        response.setCarModel(booking.getCar().getModel());
 
-        response.setPickupDate(updatedBooking.getPickupDate());
-        response.setReturnDate(updatedBooking.getReturnDate());
+        response.setPickupDateTime(booking.getPickupDateTime());
+        response.setReturnDateTime(booking.getReturnDateTime());
 
-        response.setTotalAmount(updatedBooking.getTotalAmount());
-        response.setStatus(updatedBooking.getStatus());
+        response.setRentalDays((int) ChronoUnit.DAYS.between(
+                booking.getPickupDateTime(),
+                booking.getReturnDateTime()
+        ));
+
+        response.setTotalAmount(booking.getTotalAmount());
+        response.setStatus(booking.getStatus());
 
         return response;
     }

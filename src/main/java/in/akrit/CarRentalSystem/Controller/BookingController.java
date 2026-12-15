@@ -5,6 +5,7 @@ import in.akrit.CarRentalSystem.dto.BookingRequestDTO;
 import in.akrit.CarRentalSystem.dto.BookingResponseDTO;
 
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -41,6 +42,17 @@ public class BookingController {
     public BookingResponseDTO cancelBooking(@PathVariable Long id) {
         return bookingService.cancelBooking(id);
     }
+
+
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<BookingResponseDTO> completeBooking(
+            @PathVariable Long id) {
+
+        BookingResponseDTO response = bookingService.completeBooking(id);
+
+        return ResponseEntity.ok(response);
+    }
+
 
 
 
